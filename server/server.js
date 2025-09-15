@@ -1,25 +1,34 @@
-const express = require('express');
-const mongoose = require('mongoose');
-const cors = require('cors');
-require('dotenv').config();
-
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import 'dotenv/config'
+import connectDB from "./config/db.js";
+import { clerkWebhooks } from './controller/webhooks.js';
+import companyRoutes from './routes/companyRoutes.js'
+import connectCloudinary from './config/cloudinary.js';
+import JobRoutes from './routes/jobRoutes.js';
+import userRoutes from './routes/userRoutes.js';
+import { clerkMiddleware } from '@clerk/express';
+// Initialize Express
 const app = express();
-const PORT = process.env.PORT || 5000;
 
+// Connect to MongoDB
+await connectDB();
+await connectCloudinary();
+
+// Middleware
 app.use(cors());
 app.use(express.json());
+app.use(clerkMiddleware());
 
-app.get('/', (req, res) => {
-  res.send('API is running...');
-});
+// Routes
+app.get("/", (req, res) => res.send("API Working"));
 
-mongoose.connect(process.env.MONGO_URI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-})
-.then(() => console.log('MongoDB connected'))
-.catch(err => console.error(err));
+app.post('/webhooks',clerkWebhooks)
+app.use('/api/company',companyRoutes)
+app.use('/api/jobs', JobRoutes)
+app.use('/api/users', userRoutes)
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+// Start the server
+const port = process.env.PORT || 3000;
+app.listen(port, () => console.log(`Server running on port ${port}`));
